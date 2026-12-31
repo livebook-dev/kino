@@ -68,7 +68,10 @@ defmodule Kino.JS.LiveTest do
     assert_receive {:runtime_broadcast, "js_live", ^ref, {:event, "bump", _, %{seq: seq3}}}
     assert_receive {:event, "pong", _, %{ref: ^ref, seq: seq4}}
 
-    assert 0 < seq1 and seq1 < seq2 and seq2 < seq3 and seq3 < seq4
+    assert 0 < seq1
+    assert seq1 < seq2
+    assert seq2 < seq3
+    assert seq3 < seq4
 
     # The client is written in JavaScript, so the numbers must be safe integers
     assert seq4 < 2 ** 53
