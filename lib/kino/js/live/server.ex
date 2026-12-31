@@ -21,7 +21,7 @@ defmodule Kino.JS.Live.Server do
 
   def broadcast_event(ctx, event, payload) do
     ref = ctx.__private__.ref
-    Kino.Bridge.broadcast("js_live", ref, {:event, event, payload, %{ref: ref}})
+    Kino.Bridge.broadcast("js_live", ref, {:event, event, payload, %{ref: ref, seq: next_seq()}})
     :ok
   end
 
@@ -29,7 +29,7 @@ defmodule Kino.JS.Live.Server do
     ref = ctx.__private__.ref
 
     if pid = ctx.__private__.client_ids_with_pid[client_id] do
-      Kino.Bridge.send(pid, {:event, event, payload, %{ref: ref}})
+      Kino.Bridge.send(pid, {:event, event, payload, %{ref: ref, seq: next_seq()}})
     end
 
     :ok
@@ -106,7 +106,7 @@ defmodule Kino.JS.Live.Server do
     {:ok, data, ctx} = module.handle_connect(ctx)
     ctx = %{ctx | origin: nil}
 
-    Kino.Bridge.send(pid, {:connect_reply, data, %{ref: ctx.__private__.ref}})
+    Kino.Bridge.send(pid, {:connect_reply, data, %{ref: ctx.__private__.ref, seq: next_seq()}})
 
     {:ok, ctx}
   end
@@ -155,6 +155,11 @@ defmodule Kino.JS.Live.Server do
 
     :ok
   end
+
+  # The connect reply and events may reach the client out of order, so
+  # we number them. We use positive integers, because they start low
+  # and JavaScript can represent them exactly
+  defp next_seq(), do: System.unique_integer([:monotonic, :positive])
 
   defp add_client(ctx, pid, client_id) do
     if Map.has_key?(ctx.__private__.client_ids_with_pid, client_id) do
